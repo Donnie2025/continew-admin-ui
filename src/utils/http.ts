@@ -105,11 +105,11 @@ http.interceptors.response.use(
       return response
     }
 
-    // Token 失效
-    if (code === '401' && response.config.url !== '/auth/user/info') {
+    // Token 失效或认证失败（处理 code === '401' 或 code === '1'）
+    if ((code === '401' || code === '1') && response.config.url !== '/auth/user/info') {
       modalErrorWrapper({
-        title: '提示',
-        content: msg,
+        title: '登录已过期',
+        content: '登录状态已过期，请重新登录',
         maskClosable: false,
         escToClose: false,
         okText: '重新登录',

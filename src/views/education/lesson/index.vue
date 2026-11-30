@@ -85,7 +85,7 @@ import LessonAddModal from './LessonAddModal.vue'
 import LessonDetailDrawer from './LessonDetailDrawer.vue'
 import LessonMaterialModal from './LessonMaterialModal.vue'
 import { type LessonResp, type LessonQuery, deleteLesson, exportLesson, listLesson } from '@/apis/education/lesson'
-import { listAgentOptions, type AgentOption } from '@/apis/education/agent'
+import { listAgentOptions, type AgentOption } from '@/apis/agent/manager'
 import { useDownload, useTable } from '@/hooks'
 import { useDict } from '@/hooks/app'
 import { isMobile } from '@/utils'
@@ -141,6 +141,7 @@ const {
 } = useTable((page) => listLesson({ ...queryForm, ...page }), { immediate: true })
 const columns: TableInstance['columns'] = [
   { title: '课堂名称', dataIndex: 'name', slotName: 'name' , width: 170},
+  { title: '教师', dataIndex: 'teacherName', width: 80, align: 'center' },
   { title: '代理机构', dataIndex: 'agentCode', slotName: 'agentCode', width: 80, align: 'center' },
   { title: '开始时间', dataIndex: 'startTime', slotName: 'startTime', width: 150 },
   { title: '座位数', dataIndex: 'seatNum', slotName: 'seatNum', width: 80 },

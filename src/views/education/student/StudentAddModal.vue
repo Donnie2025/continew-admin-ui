@@ -18,7 +18,7 @@ import { ref, computed, reactive } from 'vue'
 import { Message } from '@arco-design/web-vue'
 import { useWindowSize } from '@vueuse/core'
 import { getStudent, addStudent, updateStudent } from '@/apis/education/student'
-import { type AgentOption, listAgentOptions } from '@/apis/education/agent'
+import { type AgentOption, listAgentOptions } from '@/apis/agent/manager'
 import { type ColumnItem, GiForm } from '@/components/GiForm'
 import { useResetReactive } from '@/hooks'
 

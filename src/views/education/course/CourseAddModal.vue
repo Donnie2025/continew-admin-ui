@@ -32,7 +32,7 @@ import { Message } from '@arco-design/web-vue'
 import { useWindowSize } from '@vueuse/core'
 import { getCourse, addCourse, updateCourse } from '@/apis/education/course'
 import { listActiveInstitutions, type InstitutionResp } from '@/apis/education/institution'
-import { listAgentOptions, type AgentOption } from '@/apis/education/agent'
+import { listAgentOptions, type AgentOption } from '@/apis/agent/manager'
 import { searchTeachers, getTeacher, type TeacherResp } from '@/apis/education/teacher'
 import { type ColumnItem, GiForm } from '@/components/GiForm'
 import { useResetReactive } from '@/hooks'
@@ -124,7 +124,7 @@ const columns: ColumnItem[] = reactive([
     type: 'input',
     span: 24,
     props: {
-      placeholder: '请输入教室设置ID',
+      placeholder: '默认：131981（可修改）',
     },
   },
   {
@@ -229,7 +229,7 @@ const onAdd = async () => {
   reset()
   dataId.value = ''
   // 设置默认值
-  form.courseSettingId = '1'
+  form.courseSettingId = '131981'
   await Promise.all([fetchAgentOptions(), fetchInstitutionOptions(true)])
   visible.value = true
 }

@@ -321,7 +321,7 @@ import {
 } from '@/apis/education/lesson'
 import { searchTeachers, type TeacherResp } from '@/apis/education/teacher'
 import { getCourse, listCourseTeachers, type CourseTeacherResp } from '@/apis/education/course'
-import { listAgentOptions, type AgentOption } from '@/apis/education/agent'
+import { listAgentOptions, type AgentOption } from '@/apis/agent/manager'
 import { listAllMaterials, listLessonsByMaterialId, type MaterialResp } from '@/apis/education/material'
 
 const visible = ref(false)
@@ -441,7 +441,12 @@ const formatDateTime = (datetime: string) => {
   const day = String(date.getDate()).padStart(2, '0')
   const hours = String(date.getHours()).padStart(2, '0')
   const minutes = String(date.getMinutes()).padStart(2, '0')
-  return `${year}-${month}-${day} ${hours}:${minutes}`
+
+  // 获取星期几
+  const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  const weekDay = weekDays[date.getDay()]
+
+  return `${year}-${month}-${day} ${hours}:${minutes} ${weekDay}`
 }
 
 // 切换选择的星期几
@@ -612,7 +617,7 @@ const onAddLesson = async () => {
   isEdit.value = false
   isBatchMode.value = false // 单个创建模式
   editingLessonId.value = ''
-  
+
   // 计算默认上课时间：下一个小时的整点
   const now = new Date()
   const nextHour = new Date(now)
@@ -620,7 +625,7 @@ const onAddLesson = async () => {
   nextHour.setMinutes(0)
   nextHour.setSeconds(0)
   nextHour.setMilliseconds(0)
-  
+
   // 格式化为 YYYY-MM-DD HH:mm:ss
   const formatDefaultTime = (date: Date) => {
     const year = date.getFullYear()
@@ -631,17 +636,45 @@ const onAddLesson = async () => {
     const seconds = String(date.getSeconds()).padStart(2, '0')
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
   }
-  
+
+  // 计算下一个课节编号：获取最大编号 + 1
+  let maxNumber = 0
+  try {
+    const lessonList = lessons.value
+    if (lessonList && lessonList.length > 0) {
+      // 从课节名称中提取编号
+      lessonList.forEach(lesson => {
+        const match = lesson.name.match(/-\s*(\d+)$/)
+        if (match) {
+          const num = parseInt(match[1])
+          if (num > maxNumber) {
+            maxNumber = num
+          }
+        }
+      })
+    }
+  } catch (error) {
+    console.error('计算下一个课节编号失败:', error)
+  }
+
+  // 生成默认课节名称：班级名称 - 下一个编号
+  const nextNumber = maxNumber + 1
+  const defaultLessonName = `${courseName.value} - ${nextNumber}`
+
+  // 根据 agentCode 设置默认值
+  const isLizheAgent = courseAgentCode.value === 'lizhe'
+  const isLizheOrYouyanAgent = ['lizhe', 'youyan'].includes(courseAgentCode.value)
+
   lessonForm.value = {
-    name: courseName.value, // 默认填充班级名称
+    name: defaultLessonName, // 自动填充班级名称 + 编号
     startTime: formatDefaultTime(nextHour),
-    durationHours: 0,
-    durationMinutes: 25,
-    seatNum: 1,
+    durationHours: isLizheAgent ? 3 : 0, // lizhe 代理默认3小时
+    durationMinutes: isLizheAgent ? 0 : 25, // lizhe 代理默认0分钟（整3小时）
+    seatNum: isLizheOrYouyanAgent ? 6 : 1, // lizhe/youyan 代理默认1对6
     teacherId: '',
     teacherName: '',
-    recordState: 0,
-    agentCode: '',
+    recordState: isLizheAgent ? 1 : 0, // lizhe 代理默认录制
+    agentCode: courseAgentCode.value || '', // 默认填充班级的代理机构代码
     lessonCount: 1, // 默认1节课
     weeklySchedule: [], // 清空每周规律
     startNumber: 1, // 单个创建时不使用，设置默认值
@@ -651,7 +684,7 @@ const onAddLesson = async () => {
   }
   teacherOptions.value = []
   materialLessons.value = []
-  
+
   // 获取课程关联的老师列表，并默认选中第一个老师
   try {
     const response = await listCourseTeachers(courseId.value)
@@ -670,7 +703,7 @@ const onAddLesson = async () => {
   } catch (error) {
     console.error('获取课程老师列表失败:', error)
   }
-  
+
   formVisible.value = true
 }
 

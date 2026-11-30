@@ -13,7 +13,7 @@
       @refresh="search"
     >
       <template #toolbar-left>
-	    <a-input-search v-model="queryForm.name" placeholder="请输入教师姓名" allow-clear @search="search" @press-enter="search" />
+	    <a-input-search v-model="queryForm.name" placeholder="请输入教师姓名或手机号" allow-clear @search="search" @press-enter="search" />
 	    <a-select
 	      v-model="queryForm.isShow"
 	      placeholder="是否展示"
@@ -124,7 +124,7 @@ const { is_show, is_fixed, status } = useDict('is_show', 'is_fixed', 'status')
 
 const queryForm = reactive<TeacherQuery>({
   name: undefined,
-  isShow: 1,
+  isShow: undefined,
   groupName: undefined
 })
 
@@ -163,7 +163,7 @@ const columns: TableInstance['columns'] = [
 // 重置
 const reset = () => {
   queryForm.name = undefined
-  queryForm.isShow = 1
+  queryForm.isShow = undefined
   queryForm.groupName = undefined
   search()
 }

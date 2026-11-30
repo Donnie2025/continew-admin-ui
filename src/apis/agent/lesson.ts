@@ -57,6 +57,9 @@ export interface AgentLessonDetailResp {
 
 export interface AgentLessonQuery {
   name: string | undefined
+  teacherName: string | undefined
+  startDate: string | undefined
+  endDate: string | undefined
   courseStatus: string | undefined
   sort: Array<string>
 }
@@ -112,4 +115,9 @@ export function setLessonMaterial(lessonId: string, materialId: string | null, m
   if (materialId != null) qs.set('materialId', String(materialId))
   if (materialName != null) qs.set('materialName', materialName)
   return http.put(`${BASE_URL}/${lessonId}/material?${qs.toString()}`, {})
+}
+
+/** @desc 获取教师课时统计 */
+export function getTeacherLessonStatistics(query?: AgentLessonQuery) {
+  return http.get<Record<string, number>>(`${BASE_URL}/statistics`, query)
 }

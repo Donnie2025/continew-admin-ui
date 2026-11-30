@@ -14,7 +14,33 @@
     >
       <template #toolbar-left>
         <a-input-search v-model="queryForm.name" placeholder="请输入课堂名称" allow-clear @search="search" @keyup.enter="search" />
+        <a-input-search v-model="queryForm.teacherName" placeholder="请输入教师名称" allow-clear @search="search" @keyup.enter="search" />
+        <a-button-group>
+          <a-button @click="previousWeek">
+            <template #icon><icon-left /></template>
+            <template #default>上一周</template>
+          </a-button>
+          <a-date-picker
+            v-model="queryForm.startDate"
+            placeholder="请选择起始日期"
+            format="YYYY-MM-DD"
+            style="height: 32px"
+            @change="search"
+          />
+          <a-date-picker
+            v-model="queryForm.endDate"
+            placeholder="请选择结束日期"
+            format="YYYY-MM-DD"
+            style="height: 32px"
+            @change="search"
+          />
+          <a-button @click="nextWeek">
+            <template #icon><icon-right /></template>
+            <template #default>下一周</template>
+          </a-button>
+        </a-button-group>
         <a-select v-model="queryForm.courseStatus" placeholder="课程状态" allow-clear style="width: 120px" @change="search">
+          <a-option value="">全部</a-option>
           <a-option value="not_started">未开课</a-option>
           <a-option value="started">已开课</a-option>
         </a-select>
@@ -22,6 +48,16 @@
           <template #icon><icon-refresh /></template>
           <template #default>重置</template>
         </a-button>
+      </template>
+
+      <template #toolbar-right>
+        <div style="width: 100%; margin-top: 8px;">
+          <a-space size="medium" wrap>
+            <a-tag v-for="(count, teacher) in teacherStatistics" :key="teacher" color="arcoblue" size="large" style="font-size: 14px; padding: 8px 16px; font-weight: 500;">
+              {{ teacher }}: {{ count }} 课时
+            </a-tag>
+          </a-space>
+        </div>
       </template>
 
       <template #startTime="{ record }">
@@ -69,14 +105,27 @@ import { Modal, Message } from '@arco-design/web-vue'
 import LessonAddModal from './AgentLessonUpdateModal.vue'
 import LessonDetailDrawer from './LessonDetailDrawer.vue'
 import LessonMaterialModal from './LessonMaterialModal.vue'
-import { type AgentLessonResp, listAgentLessons, deleteAgentLesson } from '@/apis/agent/lesson'
+import { type AgentLessonResp, listAgentLessons, deleteAgentLesson, getTeacherLessonStatistics } from '@/apis/agent/lesson'
 import { useTable } from '@/hooks'
 import { useDict } from '@/hooks/app'
 import { isMobile } from '@/utils'
+import dayjs from 'dayjs'
+import isoWeek from 'dayjs/plugin/isoWeek'
+
+dayjs.extend(isoWeek)
 
 defineOptions({ name: 'AgentLesson' })
 
 const { yes_no } = useDict('yes_no')
+
+// 获取本周一和周日
+const getThisWeekRange = () => {
+  const monday = dayjs().isoWeekday(1).format('YYYY-MM-DD')
+  const sunday = dayjs().isoWeekday(7).format('YYYY-MM-DD')
+  return { monday, sunday }
+}
+
+const { monday: defaultStartDate, sunday: defaultEndDate } = getThisWeekRange()
 
 // 格式化日期时间，去掉秒数
 const formatDateTime = (dateTime: string) => {
@@ -99,7 +148,10 @@ const getDayOfWeek = (dateTime: string) => {
 // 查询表单
 const queryForm = reactive({
   name: undefined as string | undefined,
-  courseStatus: 'not_started' as string | undefined,
+  teacherName: undefined as string | undefined,
+  startDate: defaultStartDate,
+  endDate: defaultEndDate,
+  courseStatus: '' as string | undefined,
   sort: ['startTime,asc'] as string[]
 })
 
@@ -107,8 +159,38 @@ const {
   tableData: dataList,
   loading,
   pagination,
-  search
+  search: originalSearch
 } = useTable((page) => listAgentLessons({ ...queryForm, ...page }), { immediate: true })
+
+// 教师课时统计
+const teacherStatistics = ref<Record<string, number>>({})
+
+// 获取教师课时统计
+const fetchStatistics = async () => {
+  try {
+    const response = await getTeacherLessonStatistics(queryForm)
+    // API 返回的是包装对象，真正的数据在 data 字段中
+    if (response && typeof response === 'object' && 'data' in response) {
+      teacherStatistics.value = response.data || {}
+    } else {
+      teacherStatistics.value = {}
+    }
+  } catch (error) {
+    console.error('获取教师课时统计失败:', error)
+    teacherStatistics.value = {}
+  }
+}
+
+// 重写 search 方法，同时获取统计数据
+const search = async () => {
+  await originalSearch()
+  await fetchStatistics()
+}
+
+// 初始化时也获取统计数据
+onMounted(() => {
+  fetchStatistics()
+})
 
 const columns: TableInstance['columns'] = [
   { title: '课堂名称', dataIndex: 'name', slotName: 'name',width: 180 },
@@ -131,8 +213,32 @@ const columns: TableInstance['columns'] = [
 
 // 重置
 const reset = () => {
+  const { monday, sunday } = getThisWeekRange()
   queryForm.name = undefined
-  queryForm.courseStatus = 'not_started'
+  queryForm.teacherName = undefined
+  queryForm.startDate = monday
+  queryForm.endDate = sunday
+  queryForm.courseStatus = ''
+  search()
+}
+
+// 上一周
+const previousWeek = () => {
+  const currentStart = queryForm.startDate ? dayjs(queryForm.startDate) : dayjs()
+  const previousMonday = currentStart.subtract(1, 'week').isoWeekday(1).format('YYYY-MM-DD')
+  const previousSunday = currentStart.subtract(1, 'week').isoWeekday(7).format('YYYY-MM-DD')
+  queryForm.startDate = previousMonday
+  queryForm.endDate = previousSunday
+  search()
+}
+
+// 下一周
+const nextWeek = () => {
+  const currentStart = queryForm.startDate ? dayjs(queryForm.startDate) : dayjs()
+  const nextMonday = currentStart.add(1, 'week').isoWeekday(1).format('YYYY-MM-DD')
+  const nextSunday = currentStart.add(1, 'week').isoWeekday(7).format('YYYY-MM-DD')
+  queryForm.startDate = nextMonday
+  queryForm.endDate = nextSunday
   search()
 }
 

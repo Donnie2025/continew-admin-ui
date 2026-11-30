@@ -120,7 +120,7 @@ const columns: ColumnItem[] = reactive([
     type: 'input',
     span: 24,
     props: {
-      placeholder: '请输入教室设置ID',
+      placeholder: '默认：131981（可修改）',
     },
   },
   {
@@ -205,7 +205,7 @@ const onAdd = async () => {
   reset()
   dataId.value = ''
   // 设置默认值
-  form.courseSettingId = ''
+  form.courseSettingId = '131981'
   await fetchInstitutionOptions(true) // 传递true表示设置默认值
   visible.value = true
 }
